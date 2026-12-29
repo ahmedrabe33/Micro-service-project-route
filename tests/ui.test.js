@@ -13,10 +13,6 @@ const errors = [];
 
 before(async () => {
   browser = await chromium.launch({
-    // Compose DNS lacks localhost's secure-context exemption for crypto.randomUUID.
-    args: GW === 'http://gateway:8080'
-      ? ['--unsafely-treat-insecure-origin-as-secure=http://gateway:8080']
-      : [],
     channel: process.env.PW_CHANNEL || undefined,
     executablePath: process.env.CHROME_PATH || undefined,
   });
@@ -56,7 +52,7 @@ test('customer journey: register → shop → order → notifications → cancel
   assert.match(await page.innerText('#cartItems'), /Wireless Mouse × 2/);
   assert.equal(await page.innerText('#cartTotal'), '$115.00');
   await page.click('#checkoutBtn');
-  await page.waitForFunction(() => /placed|stock|error/i.test(document.querySelector('#toast').textContent));
+  await page.waitForFunction(() => !document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.length > 0);
   const toastText = await page.innerText('#toast');
   assert.match(toastText, /Order #\d+ placed — \$115\.00/);
   const orderId = toastText.match(/#(\d+)/)[1];

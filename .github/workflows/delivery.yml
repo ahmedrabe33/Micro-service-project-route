@@ -64,6 +64,9 @@ jobs:
           docker compose ps --format json > reports/compose.json
           curl -fsS http://localhost:8080/api/health | tee reports/health.json
           docker compose run --rm --build tests | tee reports/tests.log
+          npm install --prefix tests --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          CHROME_PATH="$(command -v google-chrome)" ADMIN_PASSWORD="$(cat .secrets/ADMIN_PASSWORD)" \
+            node --test tests/ui.test.js | tee reports/browser.log
         shell: bash
       - run: bash scripts/scan.sh images
       - name: Package the tested images

@@ -48,7 +48,7 @@ curl -fsS http://localhost:8080/api/health
 docker compose run --rm --build tests
 ```
 
-Open http://localhost:8080. Use admin@shop.local and read .secrets/ADMIN_PASSWORD privately. The test profile runs scripts/test.sh on the internal network with direct database, cache and product access. It changes data, so run on disposable environments. The test image includes Playwright and Chromium. Native runs need a separate browser installation. The legacy run-local.sh uses loopback trust for development only.
+Open http://localhost:8080. Use admin@shop.local and read .secrets/ADMIN_PASSWORD privately. The test profile runs scripts/test.sh on the internal network with direct database, cache and product access. It changes data, so run on disposable environments. CI runs Playwright with Chrome on the runner through localhost:8080 after the container API suite. Native runs need a separate browser installation. The legacy run-local.sh uses loopback trust for development only.
 
 ## Secrets and registry
 
