@@ -1,3 +1,4 @@
+const { rateLimit } = require('express-rate-limit');
 const crypto = require('crypto');
 const express = require('express');
 
@@ -17,6 +18,14 @@ class HttpError extends Error {
 function createApp({ log, health }) {
   const app = express();
   app.disable('x-powered-by');
+  // Per-process backstop, including health checks. Keep gateway API headers intact.
+  app.use(rateLimit({
+    windowMs: 60_000,
+    limit: 6000,
+    legacyHeaders: false,
+    standardHeaders: false,
+    message: { error: 'rate limit exceeded' },
+  }));
   app.use(express.json({ limit: '100kb' }));
 
   app.use((req, res, next) => {

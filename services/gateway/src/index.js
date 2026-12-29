@@ -1,3 +1,4 @@
+const { rateLimit } = require('express-rate-limit');
 const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
@@ -33,6 +34,14 @@ async function main() {
 
   const app = express();
   app.disable('x-powered-by');
+  // Per-process backstop, including health checks. Keep gateway API headers intact.
+  app.use(rateLimit({
+    windowMs: 60_000,
+    limit: 6000,
+    legacyHeaders: false,
+    standardHeaders: false,
+    message: { error: 'rate limit exceeded' },
+  }));
   app.set('trust proxy', 1);
 
   app.use((req, res, next) => {

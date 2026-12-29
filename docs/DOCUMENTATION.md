@@ -19,6 +19,8 @@ flowchart LR
 
 The gateway serves static files, checks JWTs and revocation, rate limits by IP and replaces incoming identity headers. Backends authenticate the internal token. Users hashes passwords with bcrypt. Orders reserves stock, persists orders and compensates for failure. Notification consumers share a Redis Streams group and deduplicate by event ID. A single Postgres instance creates users_db, products_db, orders_db and notifications_db on first initialization. Transaction-scoped advisory locks serialize migrations and product seeding on concurrent starts.
 
+Every Express process also caps each client IP at 6,000 requests per minute, including health checks. Excess requests return HTTP 429. Internal clients sharing a gateway address share that backend limit. The existing Redis API limit remains independent.
+
 The gateway joins the Compose edge and private networks. Only its loopback port is published. The private bridge permits lateral traffic, so internal authentication still matters. Kubernetes adds directional port allowlists for every arrow, DNS to CoreDNS and default deny. Redis stream consumers initiate their own connections. Port-forward uses the Kubernetes API and needs no public ingress rule.
 
 ## Repository map
@@ -46,7 +48,7 @@ curl -fsS http://localhost:8080/api/health
 docker compose run --rm --build tests
 ```
 
-Open http://localhost:8080. Use admin@shop.local and read .secrets/ADMIN_PASSWORD privately. The test profile runs scripts/test.sh on the internal network with direct database, cache and product access. It changes data, so run on disposable environments. The optional browser suite requires Playwright and Chromium separately. The legacy run-local.sh uses loopback trust for development only.
+Open http://localhost:8080. Use admin@shop.local and read .secrets/ADMIN_PASSWORD privately. The test profile runs scripts/test.sh on the internal network with direct database, cache and product access. It changes data, so run on disposable environments. The test image includes Playwright and Chromium. Native runs need a separate browser installation. The legacy run-local.sh uses loopback trust for development only.
 
 ## Secrets and registry
 
