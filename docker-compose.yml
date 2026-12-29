@@ -15,7 +15,6 @@ services:
     <<: *base
     image: ${PG_IMAGE:-postgres:17-alpine}
     user: "70:70"
-    read_only: false
     tmpfs: [/tmp, "/var/run/postgresql:uid=70,gid=70"]
     environment:
       POSTGRES_USER: app
@@ -37,6 +36,7 @@ services:
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
+        umask 077
         printf 'requirepass %s\nappendonly yes\n' "$$(cat /run/secrets/REDIS_PASSWORD)" > /tmp/redis.conf
         exec redis-server /tmp/redis.conf
     healthcheck:
