@@ -1,0 +1,41 @@
+registry: ""
+tag: ""
+pullSecret: ghcr
+autoscale: false
+storage: 2Gi
+components:
+  gateway:
+    port: 8080
+    secrets: [REDIS_PASSWORD, INTERNAL_TOKEN, JWT_SECRET]
+    destinations: [redis, user-service, product-service, order-service, notification-service]
+    config: {"USER_SERVICE_URL":"http://user-service:3001","PRODUCT_SERVICE_URL":"http://product-service:3002","ORDER_SERVICE_URL":"http://order-service:3003","NOTIFICATION_SERVICE_URL":"http://notification-service:3004"}
+  user-service:
+    port: 3001
+    secrets: [REDIS_PASSWORD, POSTGRES_PASSWORD, INTERNAL_TOKEN, JWT_SECRET, ADMIN_PASSWORD]
+    destinations: [postgres, redis]
+    config: {"DB_NAME":"users_db","ADMIN_EMAIL":"admin@shop.local"}
+  product-service:
+    port: 3002
+    secrets: [REDIS_PASSWORD, POSTGRES_PASSWORD, INTERNAL_TOKEN]
+    destinations: [postgres, redis]
+    config: {"DB_NAME":"products_db"}
+  order-service:
+    port: 3003
+    secrets: [REDIS_PASSWORD, POSTGRES_PASSWORD, INTERNAL_TOKEN]
+    destinations: [postgres, redis, product-service]
+    config: {"DB_NAME":"orders_db","PRODUCT_SERVICE_URL":"http://product-service:3002"}
+  notification-service:
+    port: 3004
+    secrets: [REDIS_PASSWORD, POSTGRES_PASSWORD, INTERNAL_TOKEN]
+    destinations: [postgres, redis]
+    config: {"DB_NAME":"notifications_db"}
+  postgres:
+    port: 5432
+    secrets: [POSTGRES_PASSWORD]
+    destinations: []
+    config: {"POSTGRES_USER":"app","PGDATA":"/var/lib/postgresql/data/pgdata","POSTGRES_PASSWORD_FILE":"/run/secrets/POSTGRES_PASSWORD"}
+  redis:
+    port: 6379
+    secrets: [REDIS_PASSWORD]
+    destinations: []
+    config: {}

@@ -10,6 +10,7 @@ const crypto = require('node:crypto');
 const Redis = require('ioredis');
 const { Client } = require('pg');
 
+const testPassword = crypto.randomBytes(16).toString("hex");
 const GW = process.env.GATEWAY_URL || 'http://localhost:8080';
 const ADMIN = { email: process.env.ADMIN_EMAIL || 'admin@shop.local', password: process.env.ADMIN_PASSWORD };
 const DIRECT = { product: process.env.PRODUCT_DIRECT_URL || 'http://localhost:3002' };
@@ -49,7 +50,7 @@ async function waitFor(fn, { timeout = 8000, interval = 200 } = {}) {
 
 async function register(name = 'Tester') {
   const email = `user-${uniq()}@test.local`;
-  const r = await api('/users/register', { method: 'POST', body: { email, name, password: 'secret123' } });
+  const r = await api('/users/register', { method: 'POST', body: { email, name, password: testPassword } });
   assert.equal(r.status, 201, JSON.stringify(r.data));
   return { ...r.data, email };
 }
@@ -143,12 +144,12 @@ test('register validates input and rejects duplicates', async () => {
   const u = await register('Menna');
   assert.equal(u.user.role, 'customer');
   assert.ok(u.token);
-  const dup = await api('/users/register', { method: 'POST', body: { email: u.email.toUpperCase(), name: 'Again', password: 'secret123' } });
+  const dup = await api('/users/register', { method: 'POST', body: { email: u.email.toUpperCase(), name: 'Again', password: testPassword } });
   assert.equal(dup.status, 409);
 
   const { rows } = await dbs.users.query('SELECT * FROM users WHERE email = $1', [u.email]);
   assert.equal(rows.length, 1, 'user persisted in users_db');
-  assert.notEqual(rows[0].password_hash, 'secret123');
+  assert.notEqual(rows[0].password_hash, testPassword);
   assert.match(rows[0].password_hash, /^\$2[aby]\$/, 'password stored as bcrypt hash');
   ctx.alice = u;
 });
@@ -156,7 +157,7 @@ test('register validates input and rejects duplicates', async () => {
 test('login works, wrong password fails', async () => {
   const wrong = await api('/users/login', { method: 'POST', body: { email: ctx.alice.email, password: 'wrong-pass' } });
   assert.equal(wrong.status, 401);
-  const ok = await api('/users/login', { method: 'POST', body: { email: ctx.alice.email, password: 'secret123' } });
+  const ok = await api('/users/login', { method: 'POST', body: { email: ctx.alice.email, password: testPassword } });
   assert.equal(ok.status, 200);
   assert.equal(ok.data.user.email, ctx.alice.email);
   ctx.alice.token = ok.data.token;
@@ -353,7 +354,7 @@ test('a user cannot mark someone else\'s notification as read', async () => {
 
 // ---------------------------------------------------------------- logout + rate limit
 test('logout revokes the token immediately (Redis blacklist)', async () => {
-  const s = await api('/users/login', { method: 'POST', body: { email: ctx.alice.email, password: 'secret123' } });
+  const s = await api('/users/login', { method: 'POST', body: { email: ctx.alice.email, password: testPassword } });
   const token = s.data.token;
   assert.equal((await api('/orders', { token })).status, 200);
   assert.equal((await api('/users/logout', { method: 'POST', token })).status, 204);

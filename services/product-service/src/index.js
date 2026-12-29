@@ -77,11 +77,14 @@ async function main() {
   const db = await connectDb({ url: process.env.DATABASE_URL, migrations: MIGRATIONS, log });
   const redis = await connectRedis({ url: process.env.REDIS_URL, log });
 
-  const { rows: [{ count }] } = await db.query('SELECT count(*)::int AS count FROM products');
-  if (count === 0) {
-    for (const p of SEED) await db.query('INSERT INTO products (name, description, price_cents, stock) VALUES ($1,$2,$3,$4)', p);
-    log.info('seeded products', { count: SEED.length });
-  }
+  await withTx(db, async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(1002)');
+    const { rows: [{ count }] } = await client.query('SELECT count(*)::int AS count FROM products');
+    if (count === 0) {
+      for (const p of SEED) await client.query('INSERT INTO products (name, description, price_cents, stock) VALUES ($1,$2,$3,$4)', p);
+      log.info('seeded products', { count: SEED.length });
+    }
+  });
 
   const invalidate = (ids) => redis.del(LIST_KEY, ...ids.map(itemKey)).catch(() => {});
 

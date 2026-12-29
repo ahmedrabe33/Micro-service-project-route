@@ -21,7 +21,11 @@ async function connectDb({ url, migrations = [], log, attempts = 30 }) {
     }
   }
 
-  for (const sql of migrations) await pool.query(sql);
+  // Serialize first-start DDL across replicas in this service database.
+  await withTx(pool, async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(1001)');
+    for (const sql of migrations) await client.query(sql);
+  });
   log.info('postgres connected and migrated');
   return pool;
 }

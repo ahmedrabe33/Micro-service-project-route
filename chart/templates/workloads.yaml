@@ -1,0 +1,134 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: init-sql}
+data:
+  init.sql: |
+{{ .Files.Get "init.sql" | indent 4 }}
+{{ range $name, $spec := .Values.components }}
+{{ $pg := eq $name "postgres" }}
+{{ $redis := eq $name "redis" }}
+{{ $state := or $pg $redis }}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: {{ $name }}}
+spec:
+  selector: {app: {{ $name }}}
+  ports:
+    - {port: {{ $spec.port }}, targetPort: {{ $spec.port }}}
+{{ if $state }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: {{ $name }}}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: {{ $.Values.storage }}}
+{{ end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: {{ $name }}}
+data:
+  PORT: "{{ $spec.port }}"
+{{ if $spec.config }}{{ toYaml $spec.config | indent 2 }}{{ end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: {{ $name }}}
+spec:
+  replicas: {{ ternary 1 2 $state }}
+  {{ if $state }}strategy: {type: Recreate}{{ end }}
+  selector:
+    matchLabels: {app: {{ $name }}}
+  template:
+    metadata:
+      labels: {app: {{ $name }}}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets: [{name: {{ $.Values.pullSecret }}}]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ if $pg }}70{{ else if $redis }}999{{ else }}1000{{ end }}
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: {{ $name }}
+          image: "{{ required "registry required" $.Values.registry }}/{{ $name }}:{{ required "tag required" $.Values.tag }}"
+          imagePullPolicy: Always
+          envFrom:
+            - configMapRef: {name: {{ $name }}}
+          {{ if $redis }}
+          command: [/bin/sh, -ec]
+          args:
+            - |
+              printf 'requirepass %s\nappendonly yes\n' "$(cat /run/secrets/REDIS_PASSWORD)" > /tmp/redis.conf
+              exec redis-server /tmp/redis.conf
+          {{ end }}
+          ports: [{containerPort: {{ $spec.port }}}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          readinessProbe:
+            {{ if $pg }}
+            exec: {command: [pg_isready, -h, "127.0.0.1", -U, app]}
+            {{ else if $redis }}
+            exec: {command: [sh, -ec, 'REDISCLI_AUTH=$(cat /run/secrets/REDIS_PASSWORD) redis-cli ping | grep -qx PONG']}
+            {{ else }}
+            httpGet: {path: /health, port: {{ $spec.port }}}
+            {{ end }}
+            timeoutSeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: {{ $spec.port }}}
+            initialDelaySeconds: 60
+            periodSeconds: 10
+          volumeMounts:
+            - {name: credentials, mountPath: /run/secrets, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            {{ if $pg }}
+            - {name: socket, mountPath: /var/run/postgresql}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d}
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            {{ else if $redis }}
+            - {name: data, mountPath: /data}
+            {{ end }}
+      volumes:
+        - name: credentials
+          secret:
+            secretName: microshop
+            defaultMode: 0440
+            items:
+              {{ range $spec.secrets }}
+              - {key: {{ . }}, path: {{ . }}}
+              {{ end }}
+        - {name: tmp, emptyDir: {medium: Memory}}
+        {{ if $pg }}
+        - {name: socket, emptyDir: {}}
+        - {name: init, configMap: {name: init-sql}}
+        {{ end }}
+        {{ if $state }}
+        - name: data
+          persistentVolumeClaim: {claimName: {{ $name }}}
+        {{ end }}
+{{ if and $.Values.autoscale (not $state) }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: {{ $name }}}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: {{ $name }}}
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 75}
+{{ end }}
+{{ end }}

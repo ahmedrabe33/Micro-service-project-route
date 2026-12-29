@@ -35,7 +35,7 @@ test('customer journey: register → shop → order → notifications → cancel
   const email = `ui-${Date.now()}@test.local`;
   await page.fill('input[name=name]', 'Menna UI');
   await page.fill('input[name=email]', email);
-  await page.fill('input[name=password]', 'secret123');
+  await page.fill('input[name=password]', require('node:crypto').randomBytes(16).toString('hex'));
   await page.click('#authSubmit');
   await page.waitForSelector('#shopView:not([hidden]) .product');
   assert.match(await page.innerText('#whoami'), /Menna UI \(customer\)/);
