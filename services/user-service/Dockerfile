@@ -1,0 +1,14 @@
+FROM node:24-alpine AS dependencies
+WORKDIR /app
+COPY services/user-service/package*.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production PORT=3001
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY scripts/config.cjs ./
+COPY services/user-service/src ./src
+USER 1000:1000
+EXPOSE 3001
+CMD ["node", "--require", "./config.cjs", "src/index.js"]

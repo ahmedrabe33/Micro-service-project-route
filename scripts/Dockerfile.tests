@@ -1,0 +1,9 @@
+FROM node:24-bookworm-slim
+WORKDIR /app/tests
+COPY tests/package*.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY tests/*.test.js ./
+COPY scripts/config.cjs scripts/test.sh /app/scripts/
+ENV NODE_OPTIONS=--require=/app/scripts/config.cjs
+USER node
+CMD ["bash", "/app/scripts/test.sh"]

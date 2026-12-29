@@ -29,20 +29,20 @@
 
 Events on the `events` stream: `user.registered`, `order.created`, `order.cancelled`, `product.created`.
 
-## Run with Docker (recommended)
+## Quick start
+
+Use Node 22+ and Docker Compose v2 from this directory.
 
 ```bash
-cp .env.example .env        # change secrets for anything non-local
-docker compose up --build
+node scripts/secrets.cjs
+docker compose up --build -d --wait
+curl -fsS http://localhost:8080/api/health
+docker compose run --rm --build tests
 ```
-Open **http://localhost:8080**. Admin demo account: `admin@shop.local` / `admin123`.
 
-Only the gateway is exposed. To run the tests against the compose stack, also expose Postgres/Redis
-(e.g. a `docker-compose.override.yml` mapping `5432:5432` and `6379:6379`) then:
-
-```bash
-./scripts/test.sh
-```
+Open http://localhost:8080 and sign in as admin@shop.local with the value in
+`.secrets/ADMIN_PASSWORD`. Keep the files with the database. See the
+[deployment guide](docs/DOCUMENTATION.md) for Kubernetes, registry access and cleanup.
 
 ## Run without Docker
 
@@ -82,7 +82,7 @@ Needs Node 20+, PostgreSQL 14+ binaries and `redis-server` on the PATH (run as a
 ## Project layout
 
 ```
-docker-compose.yml   infra/postgres/init.sql   .env.example
+docker-compose.yml   infra/postgres/init.sql   .secrets/ (generated)
 frontend/            index.html · app.js · styles.css (vanilla JS, no build step)
 services/<name>/     package.json · Dockerfile · src/index.js · src/lib/ (copied from shared/)
 shared/lib/          log · db · redis (cache + events) · http (app, auth, errors)

@@ -6,11 +6,11 @@
 #   GATEWAY_URL=... REDIS_URL=... DATABASE_BASE_URL=... ./scripts/test.sh
 set -euo pipefail
 cd "$(dirname "$0")/../tests"
-[ -d node_modules ] || npm install --no-audit --no-fund
+[ -d node_modules ] || npm ci --no-audit --no-fund
 
 export GATEWAY_URL=${GATEWAY_URL:-http://localhost:8080}
 export REDIS_URL=${REDIS_URL:-redis://localhost:6379}
-export DATABASE_BASE_URL=${DATABASE_BASE_URL:-postgres://app:app_password@localhost:5432}
+export DATABASE_BASE_URL=${DATABASE_BASE_URL:-postgres://app@localhost:5432}
 
 echo "▶ API + integration tests against $GATEWAY_URL"
 node --test --test-concurrency=1 e2e.test.js

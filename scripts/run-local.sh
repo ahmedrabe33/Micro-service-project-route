@@ -35,13 +35,14 @@ for db in users_db products_db orders_db notifications_db; do
 done
 
 # --- Redis ---
-redis-server --port "$REDIS_PORT" --save "" --appendonly no --daemonize yes --logfile "$RUN/logs/redis.log"
+redis-server --bind 127.0.0.1 --port "$REDIS_PORT" --save "" --appendonly no --daemonize yes --logfile "$RUN/logs/redis.log"
 
 # --- Services ---
 export REDIS_URL="redis://127.0.0.1:$REDIS_PORT"
-export JWT_SECRET=${JWT_SECRET:-local-dev-jwt-secret}
-export INTERNAL_TOKEN=${INTERNAL_TOKEN:-local-dev-internal-token}
-export ADMIN_EMAIL=${ADMIN_EMAIL:-admin@shop.local} ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+node scripts/secrets.cjs
+export JWT_SECRET=${JWT_SECRET:-$(cat .secrets/JWT_SECRET)}
+export INTERNAL_TOKEN=${INTERNAL_TOKEN:-$(cat .secrets/INTERNAL_TOKEN)}
+export ADMIN_EMAIL=${ADMIN_EMAIL:-admin@shop.local} ADMIN_PASSWORD=${ADMIN_PASSWORD:-$(cat .secrets/ADMIN_PASSWORD)}
 PG="postgres://app@127.0.0.1:$PG_PORT"
 
 for d in services/*/ tests/; do [ -d "$d/node_modules" ] || (cd "$d" && npm install --silent --no-audit --no-fund); done

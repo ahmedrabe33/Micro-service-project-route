@@ -1,0 +1,14 @@
+**
+!services/
+!services/*/
+!services/*/package*.json
+!services/*/src/
+!services/*/src/**
+!frontend/
+!frontend/**
+!scripts/
+!scripts/config.cjs
+!scripts/test.sh
+!tests/
+!tests/package*.json
+!tests/*.test.js
