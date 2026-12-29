@@ -13,6 +13,10 @@ const errors = [];
 
 before(async () => {
   browser = await chromium.launch({
+    // Compose DNS lacks localhost's secure-context exemption for crypto.randomUUID.
+    args: GW === 'http://gateway:8080'
+      ? ['--unsafely-treat-insecure-origin-as-secure=http://gateway:8080']
+      : [],
     channel: process.env.PW_CHANNEL || undefined,
     executablePath: process.env.CHROME_PATH || undefined,
   });
