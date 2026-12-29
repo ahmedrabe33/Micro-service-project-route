@@ -1,4 +1,10 @@
-# Local verification · Ahmed Rabie
+# Assessment verification
+
+[GitHub Actions run 52622742450](https://github.com/ahmedrabe33/Micro-service-project-route/actions/runs/52622742450) built seven images, started Compose, passed 21 API tests and passed CodeQL. Browser checkout timed out in the isolated container. The workflow now runs the browser through the published localhost gateway. Consult the [current workflow](https://github.com/ahmedrabe33/Micro-service-project-route/actions/workflows/delivery.yml) for the latest results and downloadable reports. Check the publish and deploy jobs separately before claiming registry or cluster success.
+
+A local request test of the backend health endpoint returned HTTP 200 for requests 1 through 6000 and HTTP 429 for request 6001. The email validation change matched the original for all 87,381 strings of length zero through eight over the alphabet of a, @, dot and space. Helm lint and strict Kubernetes 1.31 validation passed for 59 resources with autoscaling enabled.
+
+## Historical native run before CI
 
 Windows, 29 December 2026. The native run used temporary PostgreSQL 17.12 and Redis 8.12.2 on loopback ports 25432 and 26379. The gateway used 18080, backends used 13001–13004, and another product replica used 13005. A temporary harness loaded generated credentials into the application's original environment interface, initialized the four databases with infra/postgres/init.sql, checked six seed rows and ran scripts/test.sh with Git Bash. All 21 API tests and 3 Playwright 1.56.1 browser tests passed with local Chrome, including generated admin login. It stopped the processes after testing. Redis differs from the Compose 7.4 image.
 

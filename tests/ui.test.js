@@ -52,14 +52,14 @@ test('customer journey: register → shop → order → notifications → cancel
   assert.match(await page.innerText('#cartItems'), /Wireless Mouse × 2/);
   assert.equal(await page.innerText('#cartTotal'), '$115.00');
   await page.click('#checkoutBtn');
-  await page.waitForFunction(() => !document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.length > 0);
+  await page.waitForFunction(() => document.querySelector('#toast.error') || /placed/.test(document.querySelector('#toast').textContent));
   const toastText = await page.innerText('#toast');
   assert.match(toastText, /Order #\d+ placed — \$115\.00/);
   const orderId = toastText.match(/#(\d+)/)[1];
-  await page.waitForFunction((n) => {
+  await page.waitForFunction(([n, expected]) => {
     const el = [...document.querySelectorAll('.product')].find((p) => p.textContent.includes(n));
-    return el && el.querySelector('.stock').textContent;
-  }, name);
+    return el && parseInt(el.querySelector('.stock').textContent, 10) === expected;
+  }, [name, before - 2]);
   assert.equal(parseInt(await stockOf(name), 10), before - 2, 'stock updated in UI after order (cache invalidated)');
   assert.match(await page.innerText('#cartItems'), /Cart is empty/);
   await shot('2-after-order');
