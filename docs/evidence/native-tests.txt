@@ -1,0 +1,142 @@
+▶ API + integration tests against http://127.0.0.1:18080
+TAP version 13
+# Subtest: every service reports healthy DB + cache through the gateway
+ok 1 - every service reports healthy DB + cache through the gateway
+  ---
+  duration_ms: 1109.166
+  ...
+# Subtest: gateway serves the frontend (index, assets, SPA fallback)
+ok 2 - gateway serves the frontend (index, assets, SPA fallback)
+  ---
+  duration_ms: 166.9013
+  ...
+# Subtest: services reject traffic that bypasses the gateway
+ok 3 - services reject traffic that bypasses the gateway
+  ---
+  duration_ms: 22.2829
+  ...
+# Subtest: auth is enforced and identity headers cannot be spoofed
+ok 4 - auth is enforced and identity headers cannot be spoofed
+  ---
+  duration_ms: 74.375
+  ...
+# Subtest: internal service routes are not reachable from outside
+ok 5 - internal service routes are not reachable from outside
+  ---
+  duration_ms: 782.5717
+  ...
+# Subtest: register validates input and rejects duplicates
+ok 6 - register validates input and rejects duplicates
+  ---
+  duration_ms: 1233.3361
+  ...
+# Subtest: login works, wrong password fails
+ok 7 - login works, wrong password fails
+  ---
+  duration_ms: 1789.1305
+  ...
+# Subtest: /users/me is cached in Redis and invalidated on update
+ok 8 - /users/me is cached in Redis and invalidated on update
+  ---
+  duration_ms: 190.6997
+  ...
+# Subtest: admin-only endpoints are protected by role
+ok 9 - admin-only endpoints are protected by role
+  ---
+  duration_ms: 62.5459
+  ...
+# Subtest: product catalogue is served from Postgres then from Redis
+ok 10 - product catalogue is served from Postgres then from Redis
+  ---
+  duration_ms: 114.6909
+  ...
+# Subtest: admin creates a product; cache is invalidated; customers cannot
+ok 11 - admin creates a product; cache is invalidated; customers cannot
+  ---
+  duration_ms: 321.6308
+  ...
+# Subtest: placing an order reserves stock, persists order, and refreshes caches
+ok 12 - placing an order reserves stock, persists order, and refreshes caches
+  ---
+  duration_ms: 501.0687
+  ...
+# Subtest: order validation and insufficient stock (no partial reservation)
+ok 13 - order validation and insufficient stock (no partial reservation)
+  ---
+  duration_ms: 282.9901
+  ...
+# Subtest: idempotency key prevents double orders on retry
+ok 14 - idempotency key prevents double orders on retry
+  ---
+  duration_ms: 222.985
+  ...
+# Subtest: users cannot see each other's orders
+ok 15 - users cannot see each other's orders
+  ---
+  duration_ms: 784.6615
+  ...
+# Subtest: cancelling an order releases stock back to product-service
+ok 16 - cancelling an order releases stock back to product-service
+  ---
+  duration_ms: 183.2324
+  ...
+# Subtest: concurrent orders never oversell
+ok 17 - concurrent orders never oversell
+  ---
+  duration_ms: 3681.3322
+  ...
+# Subtest: events flow through Redis Streams into notifications
+ok 18 - events flow through Redis Streams into notifications
+  ---
+  duration_ms: 277.2537
+  ...
+# Subtest: a user cannot mark someone else's notification as read
+ok 19 - a user cannot mark someone else's notification as read
+  ---
+  duration_ms: 586.2691
+  ...
+# Subtest: logout revokes the token immediately (Redis blacklist)
+ok 20 - logout revokes the token immediately (Redis blacklist)
+  ---
+  duration_ms: 639.8815
+  ...
+# Subtest: gateway applies Redis-backed rate limit headers
+ok 21 - gateway applies Redis-backed rate limit headers
+  ---
+  duration_ms: 25.9381
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15305.4357
+▶ Browser (frontend) tests
+TAP version 13
+# Subtest: customer journey: register → shop → order → notifications → cancel → logout
+ok 1 - customer journey: register → shop → order → notifications → cancel → logout
+  ---
+  duration_ms: 9725.2286
+  ...
+# Subtest: admin journey: add product → visible in shop
+ok 2 - admin journey: add product → visible in shop
+  ---
+  duration_ms: 2063.9222
+  ...
+# Subtest: a wrong password shows an error, no JS errors anywhere
+ok 3 - a wrong password shows an error, no JS errors anywhere
+  ---
+  duration_ms: 1195.5853
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19342.1328
