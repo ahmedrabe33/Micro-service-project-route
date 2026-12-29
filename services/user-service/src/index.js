@@ -10,7 +10,11 @@ const log = makeLogger('user-service');
 const PORT = Number(process.env.PORT || 3001);
 const JWT_SECRET = process.env.JWT_SECRET;
 const TOKEN_TTL_SECONDS = Number(process.env.TOKEN_TTL_SECONDS || 3600);
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function validEmail(email) {
+  const at = email.indexOf('@');
+  return at > 0 && email.lastIndexOf('@') === at && !/\s/.test(email) &&
+    email.slice(at + 2, -1).includes('.');
+}
 
 const MIGRATIONS = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -60,7 +64,7 @@ async function main() {
     const name = String(req.body?.name || '').trim();
     const password = String(req.body?.password || '');
     const errors = {};
-    if (!EMAIL_RE.test(email)) errors.email = 'valid email required';
+    if (!validEmail(email)) errors.email = 'valid email required';
     if (name.length < 2 || name.length > 80) errors.name = 'name must be 2-80 characters';
     if (password.length < 6) errors.password = 'password must be at least 6 characters';
     if (Object.keys(errors).length) throw new HttpError(400, 'validation failed', errors);

@@ -11,8 +11,6 @@ if [[ $1 == dependencies ]]; then
   trivy fs --scanners vuln "${gate[@]}" -o reports/dependencies.json .
   exit
 fi
-docker tag postgres:17-alpine "microshop/postgres:$TAG"
-docker tag redis:7.4-alpine "microshop/redis:$TAG"
 # Regression fixture contains an old npm package. Never run or publish it.
 printf 'FROM node:24-alpine\nWORKDIR /fixture\nRUN npm install --ignore-scripts lodash@4.17.20\n' | docker build -t gate-fixture -
 status=0

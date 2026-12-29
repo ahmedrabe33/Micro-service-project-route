@@ -13,7 +13,8 @@ x-health: &health
 services:
   postgres:
     <<: *base
-    image: ${PG_IMAGE:-postgres:17-alpine}
+    image: ${PG_IMAGE:-${REGISTRY:-microshop}/postgres:${TAG:-dev}}
+    build: ./infra/postgres
     user: "70:70"
     tmpfs: [/tmp, "/var/run/postgresql:uid=70,gid=70"]
     environment:
@@ -29,7 +30,8 @@ services:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "app", "-d", "notifications_db"]
   redis:
     <<: *base
-    image: ${REDIS_IMAGE:-redis:7.4-alpine}
+    image: ${REDIS_IMAGE:-${REGISTRY:-microshop}/redis:${TAG:-dev}}
+    build: ./infra/redis
     user: "999:1000"
     volumes: ["cache:/data"]
     secrets: [REDIS_PASSWORD]

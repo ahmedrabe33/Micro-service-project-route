@@ -29,7 +29,7 @@ jobs:
         run: |
           mkdir reports
           docker run --rm -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.24.2 git --redact --report-path reports/history.json .
-          for file in services/*/Dockerfile scripts/Dockerfile.tests; do
+          for file in services/*/Dockerfile infra/*/Dockerfile scripts/Dockerfile.tests; do
             docker run --rm -i hadolint/hadolint:v2.12.0 < "$file"
           done
           cmp infra/postgres/init.sql chart/init.sql
@@ -43,7 +43,7 @@ jobs:
         with:
           source: .
           files: docker-compose.yml
-          targets: gateway,user-service,product-service,order-service,notification-service
+          targets: gateway,user-service,product-service,order-service,notification-service,postgres,redis
           load: true
           pull: true
           set: |
@@ -60,7 +60,6 @@ jobs:
       - name: Run integration suite
         run: |
           node scripts/secrets.cjs
-          docker compose pull redis postgres
           docker compose up -d --wait --no-build
           docker compose ps --format json > reports/compose.json
           curl -fsS http://localhost:8080/api/health | tee reports/health.json
